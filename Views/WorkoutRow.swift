@@ -7,6 +7,7 @@ import SwiftUI
 struct WorkoutRow: View {
     let workout: WorkoutType
     @Binding var isTicked: Bool
+    var isEnabled = true
 
     var body: some View {
         Button {
@@ -36,6 +37,9 @@ struct WorkoutRow: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .disabled(!isEnabled)
+        .opacity(isEnabled ? 1 : 0.55)
+        .accessibilityHint(isEnabled ? "" : "Future dates are view-only")
         .animation(.easeOut(duration: 0.15), value: isTicked)
     }
 }

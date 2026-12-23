@@ -197,6 +197,9 @@ struct DayCell: View {
         } else {
             text += ", no workouts"
         }
+        if DateHelpers.isFutureDay(day) {
+            text += ", future date, view only"
+        }
         return text
     }
 }

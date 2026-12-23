@@ -17,6 +17,10 @@ enum DateHelpers {
         calendar.startOfDay(for: date)
     }
 
+    static func isFutureDay(_ date: Date, relativeTo today: Date = Date()) -> Bool {
+        startOfDay(date) > startOfDay(today)
+    }
+
     /// First day (Monday) of the week containing `date`.
     static func weekStart(for date: Date) -> Date {
         calendar.dateInterval(of: .weekOfYear, for: date)?.start ?? startOfDay(date)

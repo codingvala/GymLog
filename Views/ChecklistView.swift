@@ -19,6 +19,10 @@ struct ChecklistView: View {
         records.contains { DateHelpers.isSameDay($0.date, uiState.selectedDate) }
     }
 
+    private var isFutureDate: Bool {
+        DateHelpers.isFutureDay(uiState.selectedDate)
+    }
+
     private var hasChanges: Bool {
         Set(uiState.draftWorkouts) != Set(savedWorkouts)
     }
@@ -43,7 +47,8 @@ struct ChecklistView: View {
                                         uiState.draftWorkouts.removeAll { $0 == workout }
                                     }
                                 }
-                            )
+                            ),
+                            isEnabled: !isFutureDate
                         )
                     }
                 }
@@ -72,7 +77,7 @@ struct ChecklistView: View {
 
             Spacer()
 
-            if isEditingSavedDay {
+            if isEditingSavedDay && !isFutureDate {
                 Button(role: .destructive) {
                     onDelete()
                 } label: {
@@ -98,37 +103,45 @@ struct ChecklistView: View {
 
     private var footer: some View {
         VStack(spacing: 8) {
-            Button {
-                onSave(uiState.draftWorkouts)
-            } label: {
-                HStack(spacing: 8) {
-                    Image(systemName: "checkmark.circle.fill")
-                    Text(isEditingSavedDay ? "Update Workouts" : "Submit Workouts")
-                        .font(.headline)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.vertical, 16)
-                .foregroundStyle(.white)
-            }
-            .buttonStyle(.borderedProminent)
-            .tint(Theme.accent)
-            .transition(AnyTransition.opacity)
-            .accessibilityLabel(
-                uiState.draftWorkouts.isEmpty
-                    ? "Submit workouts"
-                    : "Submit \(uiState.draftWorkouts.count) workouts"
-            )
-
-            if !hasChanges && isEditingSavedDay {
-                Label("Saved", systemImage: "checkmark.circle")
-                    .font(.footnote)
+            if isFutureDate {
+                Label("Future dates are view-only", systemImage: "eye")
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(.secondary)
-                    .accessibilityLabel("Changes saved")
-            }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+            } else {
+                Button {
+                    onSave(uiState.draftWorkouts)
+                } label: {
+                    HStack(spacing: 8) {
+                        Image(systemName: "checkmark.circle.fill")
+                        Text(isEditingSavedDay ? "Update Workouts" : "Submit Workouts")
+                            .font(.headline)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 16)
+                    .foregroundStyle(.white)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(Theme.accent)
+                .transition(AnyTransition.opacity)
+                .accessibilityLabel(
+                    uiState.draftWorkouts.isEmpty
+                        ? "Submit workouts"
+                        : "Submit \(uiState.draftWorkouts.count) workouts"
+                )
 
-            Text("Saved on this phone. No internet needed.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                if !hasChanges && isEditingSavedDay {
+                    Label("Saved", systemImage: "checkmark.circle")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .accessibilityLabel("Changes saved")
+                }
+
+                Text("Saved on this phone; GitHub sync is optional.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.bottom, 12)
