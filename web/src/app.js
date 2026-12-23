@@ -1,3 +1,5 @@
+// Match WorkoutType.swift precisely (label + color + symbol). The color
+// hex values mirror WorkoutType.color; the native app uses the same colors.
 const WORKOUT_TYPES = [
     { id: 'chest', title: 'Chest', color: '#ff3333' },
     { id: 'shoulders', title: 'Shoulders', color: '#3399ff' },
@@ -9,224 +11,536 @@ const WORKOUT_TYPES = [
     { id: 'cardio', title: 'Cardio', color: '#00ccff' }
 ];
 
-let selectedDate = new Date();
-selectedDate.setHours(0,0,0,0);
+const STORAGE_KEY = 'gymlog_records';
+const THEME_KEY = 'gymlog_theme';
 
-let currentWeekOffset = 0; // 0 means current week
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
-// Load records from localStorage
-function getRecords() {
-    try {
-        const data = localStorage.getItem('gymlog_records');
-        return data ? JSON.parse(data) : {};
-    } catch (e) {
-        return {};
-    }
+let selectedDate = startOfDay(new Date());
+let displayedWeekStart = getWeekStart(selectedDate);
+let draftWorkouts = [];
+let currentTheme = 'dark';
+let toastTimer = null;
+
+// ---------------------------------------------------------------- dates
+
+function startOfDay(date) {
+    const d = new Date(date);
+    d.setHours(0, 0, 0, 0);
+    return d;
 }
 
-function saveRecords(records) {
-    localStorage.setItem('gymlog_records', JSON.stringify(records));
+function getWeekStart(date) {
+    const d = new Date(date);
+    const day = d.getDay(); // 0 = Sunday ... 6 = Saturday
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+    return startOfDay(new Date(d.setDate(diff)));
 }
 
-function formatDateKey(date) {
+function addDays(date, days) {
+    const d = new Date(date);
+    d.setDate(d.getDate() + days);
+    return startOfDay(d);
+}
+
+function addWeeks(date, weeks) {
+    return addDays(date, weeks * 7);
+}
+
+function addMonths(date, months) {
+    const d = new Date(date);
+    d.setMonth(d.getMonth() + months);
+    return startOfDay(d);
+}
+
+function isSameDay(a, b) {
+    if (!a || !b) return false;
+    return a.getFullYear() === b.getFullYear()
+        && a.getMonth() === b.getMonth()
+        && a.getDate() === b.getDate();
+}
+
+function isSameWeek(a, b) {
+    return getWeekStart(a).getTime() === getWeekStart(b).getTime();
+}
+
+function dateKey(date) {
     const y = date.getFullYear();
     const m = String(date.getMonth() + 1).padStart(2, '0');
     const d = String(date.getDate()).padStart(2, '0');
     return `${y}-${m}-${d}`;
 }
 
-// Get Monday of the week for a given date
-function getStartOfWeek(date) {
-    const d = new Date(date);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // adjust when day is sunday
-    return new Date(d.setDate(diff));
+function parseDateKey(key) {
+    const [y, m, d] = key.split('-').map(Number);
+    return startOfDay(new Date(y, m - 1, d));
 }
 
+function formatLongDay(date) {
+    return new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric' }).format(date);
+}
+
+function formatLongDate(date) {
+    return new Intl.DateTimeFormat('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).format(date);
+}
+
+function formatMonthYear(date) {
+    return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(date);
+}
+
+function formatShortMonthDay(date) {
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(date);
+}
+
+function formatNumericDay(date) {
+    return new Intl.DateTimeFormat('en-US', { day: 'numeric' }).format(date);
+}
+
+function formatMonthYearOnly(date) {
+    return new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(date);
+}
+
+function formatWeekRange(weekStart) {
+    const first = new Date(weekStart);
+    const last = addDays(weekStart, 6);
+    const sameMonth = first.getMonth() === last.getMonth();
+    const sameYear = first.getFullYear() === last.getFullYear();
+
+    if (sameMonth && sameYear) {
+        return `${formatNumericDay(first)}–${formatNumericDay(last)} ${formatMonthYear(first)}`;
+    }
+    return `${formatShortMonthDay(first)} – ${formatShortMonthDay(last)}`;
+}
+
+// ---------------------------------------------------------------- storage
+
+function getRecords() {
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw === null || raw === undefined || raw.trim() === '') return {};
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+        return parsed;
+    } catch (e) {
+        showErrorToast("Couldn't read saved workouts. Please try again.");
+        return {};
+    }
+}
+
+function saveRecords(records) {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+        return true;
+    } catch (e) {
+        showErrorToast("Couldn't save workouts. Storage is unavailable.");
+        return false;
+    }
+}
+
+// ---------------------------------------------------------------- state
+
+function currentDraft() {
+    const saved = getRecords()[dateKey(selectedDate)];
+    return saved ? [...saved] : [];
+}
+
+function loadDraftForSelectedDate() {
+    draftWorkouts = currentDraft();
+}
+
+function shiftWeekDisplay(byWeeks) {
+    displayedWeekStart = addWeeks(displayedWeekStart, byWeeks);
+    renderWeekStrip();
+}
+
+// ---------------------------------------------------------------- initialization
+
 function initApp() {
+    currentTheme = localStorage.getItem(THEME_KEY) || 'dark';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    updateThemeToggleIcon();
+
     renderWeekStrip();
     renderChecklist();
     setupEventListeners();
 }
 
+function setupEventListeners() {
+    document.getElementById('submit-btn').addEventListener('click', submitWorkouts);
+    document.getElementById('summary-btn').addEventListener('click', openWeeklySummaryModal);
+    document.getElementById('clear-day-btn').addEventListener('click', clearSelectedDay);
+    document.getElementById('clear-all-btn').addEventListener('click', clearAllData);
+    document.getElementById('theme-toggle').addEventListener('click', toggleTheme);
+    document.getElementById('week-prev').addEventListener('click', () => shiftWeekDisplay(-1));
+    document.getElementById('week-next').addEventListener('click', () => shiftWeekDisplay(1));
+
+    // Horizontal swipe on the week strip navigates weeks (mouse + touch).
+    const stripEl = document.getElementById('week-strip');
+    let startX = null;
+    stripEl.addEventListener('pointerdown', (e) => {
+        startX = e.clientX;
+    });
+    stripEl.addEventListener('pointerup', (e) => {
+        if (startX === null) return;
+        const diff = e.clientX - startX;
+        startX = null;
+        if (Math.abs(diff) > 40) {
+            shiftWeekDisplay(diff > 0 ? -1 : 1);
+        }
+    });
+}
+
+// ---------------------------------------------------------------- rendering
+
 function renderWeekStrip() {
-    const stripContainer = document.getElementById('week-strip');
-    stripContainer.innerHTML = '';
-
-    const startOfWeek = getStartOfWeek(selectedDate);
-    // Adjust by week offset
-    startOfWeek.setDate(startOfWeek.getDate() + (currentWeekOffset * 7));
-
+    const weekTitleEl = document.getElementById('week-title');
+    const weekRangeEl = document.getElementById('week-range');
+    const stripEl = document.getElementById('week-strip');
     const records = getRecords();
+    const today = startOfDay(new Date());
 
+    weekTitleEl.textContent = isSameWeek(displayedWeekStart, today) ? 'This Week' : `Week of ${formatShortMonthDay(displayedWeekStart)}`;
+    weekRangeEl.textContent = formatWeekRange(displayedWeekStart);
+
+    stripEl.innerHTML = '';
     for (let i = 0; i < 7; i++) {
-        const currDate = new Date(startOfWeek);
-        currDate.setDate(startOfWeek.getDate() + i);
+        const day = addDays(displayedWeekStart, i);
+        const dayKey = dateKey(day);
+        const saved = records[dayKey] || [];
+        const isSelected = isSameDay(day, selectedDate);
+        const isToday = isSameDay(day, today);
 
-        const isSelected = formatDateKey(currDate) === formatDateKey(selectedDate);
-        const dateKey = formatDateKey(currDate);
-        const dayRecord = records[dateKey] || [];
+        const cell = document.createElement('button');
+        cell.type = 'button';
+        cell.className = 'day-cell'
+            + (isSelected ? ' selected' : '')
+            + (isToday && !isSelected ? ' today' : '');
+        cell.setAttribute('aria-pressed', String(isSelected));
 
-        const dayCell = document.createElement('div');
-        dayCell.className = `day-cell ${isSelected ? 'selected' : ''}`;
-
-        const dayName = currDate.toLocaleDateString('en-US', { weekday: 'short' });
-        const dayNum = currDate.getDate();
-
+        // Dots show saved categories only.
+        const maxDots = 3;
         let dotsHtml = '<div class="dots-container">';
-        dayRecord.forEach(typeId => {
-            const type = WORKOUT_TYPES.find(t => t.id === typeId);
-            if (type) {
-                dotsHtml += `<div class="dot" style="background-color: ${type.color};"></div>`;
-            }
+        saved.slice(0, maxDots).forEach(id => {
+            const type = WORKOUT_TYPES.find(t => t.id === id);
+            if (type) dotsHtml += `<span class="dot" style="background-color: ${type.color};"></span>`;
         });
+        if (saved.length > maxDots) dotsHtml += `<span class="overflow-indicator">+${saved.length - maxDots}</span>`;
         dotsHtml += '</div>';
 
-        dayCell.innerHTML = `
-            <span class="day-name">${dayName}</span>
-            <span class="day-num">${dayNum}</span>
+        cell.innerHTML = `
+            <span class="day-name">${DAYS[day.getDay()]}</span>
+            <span class="day-num">${day.getDate()}</span>
             ${dotsHtml}
         `;
 
-        dayCell.addEventListener('click', () => {
-            selectedDate = new Date(currDate);
+        const savedSummary = saved.length
+            ? `, saved: ${saved.map(id => WORKOUT_TYPES.find(t => t.id === id)?.title).filter(Boolean).join(', ')}`
+            : ', no workouts saved';
+        cell.setAttribute('aria-label', `${formatLongDate(day)}${isToday ? ', today' : ''}${isSelected ? ', selected' : ''}${savedSummary}`);
+
+        cell.addEventListener('click', () => {
+            selectedDate = day;
+            displayedWeekStart = getWeekStart(selectedDate);
+            loadDraftForSelectedDate();
             renderWeekStrip();
             renderChecklist();
         });
 
-        stripContainer.appendChild(dayCell);
+        stripEl.appendChild(cell);
     }
 }
 
 function renderChecklist() {
-    const checklistContainer = document.getElementById('checklist');
-    checklistContainer.innerHTML = '';
-
+    const titleEl = document.getElementById('selected-day-title');
+    const subtitleEl = document.getElementById('selected-day-subtitle');
+    const clearDayBtn = document.getElementById('clear-day-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const checklistEl = document.getElementById('checklist');
     const records = getRecords();
-    const dateKey = formatDateKey(selectedDate);
-    const savedTypes = records[dateKey] || [];
 
+    titleEl.textContent = formatLongDay(selectedDate);
+
+    const savedForDate = records[dateKey(selectedDate)];
+    const hasSavedRecord = Array.isArray(savedForDate);
+
+    const count = draftWorkouts.length;
+    if (count === 0) {
+        subtitleEl.textContent = 'No workouts ticked yet';
+    } else {
+        const names = draftWorkouts.map(id => WORKOUT_TYPES.find(t => t.id === id)?.title).filter(Boolean);
+        subtitleEl.textContent = `${count} ${count === 1 ? 'workout' : 'workouts'}: ${names.join(', ')}`;
+    }
+
+    if (hasSavedRecord) {
+        clearDayBtn.style.display = 'inline-flex';
+        clearDayBtn.setAttribute('aria-label', `Clear workouts for ${formatLongDate(selectedDate)}`);
+    } else {
+        clearDayBtn.style.display = 'none';
+    }
+
+    submitBtn.querySelector('span').textContent = hasSavedRecord ? 'Update Workouts' : 'Submit Workouts';
+
+    checklistEl.innerHTML = '';
     WORKOUT_TYPES.forEach(type => {
-        const isChecked = savedTypes.includes(type.id);
+        const isChecked = draftWorkouts.includes(type.id);
 
-        const item = document.createElement('div');
-        item.className = `checklist-item ${isChecked ? 'checked' : ''}`;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'checklist-item' + (isChecked ? ' checked' : '');
         item.style.setProperty('--item-color', type.color);
+        item.setAttribute('aria-pressed', String(isChecked));
+        item.setAttribute('aria-label', `${type.title}, ${isChecked ? 'selected' : 'not selected'}`);
 
         item.innerHTML = `
-            <div class="item-info">
-                <div class="item-color-indicator" style="background-color: ${type.color};"></div>
+            <span class="item-info">
+                <span class="item-color-indicator" style="background-color: ${type.color};"></span>
                 <span class="item-title">${type.title}</span>
-            </div>
-            <div class="checkbox-custom"></div>
+            </span>
+            <span class="checkbox-custom"></span>
         `;
 
         item.addEventListener('click', () => {
-            let currentRecords = getRecords();
-            let dayList = currentRecords[dateKey] || [];
-
-            if (dayList.includes(type.id)) {
-                dayList = dayList.filter(id => id !== type.id);
+            if (isChecked) {
+                draftWorkouts = draftWorkouts.filter(id => id !== type.id);
             } else {
-                dayList.push(type.id);
+                draftWorkouts.push(type.id);
             }
-
-            if (dayList.length > 0) {
-                currentRecords[dateKey] = dayList;
-            } else {
-                delete currentRecords[dateKey];
-            }
-
-            saveRecords(currentRecords);
             renderChecklist();
-            renderWeekStrip();
         });
 
-        checklistContainer.appendChild(item);
+        checklistEl.appendChild(item);
     });
 }
 
-function setupEventListeners() {
-    document.getElementById('submit-btn').addEventListener('click', () => {
-        // Submit saves/confirms state and shows brief feedback
-        const dateKey = formatDateKey(selectedDate);
-        const records = getRecords();
-        const count = (records[dateKey] || []).length;
-        alert(`Workout saved for ${selectedDate.toDateString()} (${count} muscle groups logged)`);
-        renderWeekStrip();
-    });
-
-    document.getElementById('summary-btn').addEventListener('click', () => {
-        openSummaryModal();
-    });
-
-    document.getElementById('clear-btn').addEventListener('click', () => {
-        if (confirm('Are you sure you want to clear all workout data? This cannot be undone.')) {
-            localStorage.removeItem('gymlog_records');
-            renderWeekStrip();
-            renderChecklist();
-            alert('All data cleared.');
-        }
-    });
+function updateThemeToggleIcon() {
+    document.getElementById('theme-toggle').textContent = currentTheme === 'dark' ? '☀️' : '🌙';
+    document.getElementById('theme-toggle').setAttribute(
+        'aria-label',
+        currentTheme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+    );
 }
 
-function openSummaryModal() {
+function toggleTheme() {
+    currentTheme = currentTheme === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', currentTheme);
+    try {
+        localStorage.setItem(THEME_KEY, currentTheme);
+    } catch (e) { /* theme is non-critical */ }
+    updateThemeToggleIcon();
+}
+
+// ---------------------------------------------------------------- actions
+
+function submitWorkouts() {
+    if (!saveRecords({ ...getRecords(), [dateKey(selectedDate)]: [...draftWorkouts] })) {
+        return;
+    }
+    renderWeekStrip();
+    renderChecklist();
+    showToast(`Saved for ${formatLongDay(selectedDate)}`);
+}
+
+function clearSelectedDay() {
+    const records = getRecords();
+    const dayKey = dateKey(selectedDate);
+    if (!Object.prototype.hasOwnProperty.call(records, dayKey)) return;
+
+    delete records[dayKey];
+    if (!saveRecords(records)) return;
+
+    loadDraftForSelectedDate();
+    renderWeekStrip();
+    renderChecklist();
+    showToast("Cleared this day's workouts");
+}
+
+function clearAllData() {
+    if (!window.confirm('Clear all workout data? This cannot be undone.')) return;
+    try {
+        localStorage.removeItem(STORAGE_KEY);
+    } catch (e) {
+        showErrorToast("Couldn't clear data.");
+        return;
+    }
+    loadDraftForSelectedDate();
+    renderWeekStrip();
+    renderChecklist();
+    showToast('All data cleared');
+}
+
+// ---------------------------------------------------------------- toast
+
+function showToast(message, isError = false) {
+    const toast = document.getElementById('toast');
+    toast.textContent = (isError ? '⚠ ' : '✓ ') + message;
+    toast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), isError ? 4000 : 2200);
+}
+
+function showErrorToast(message) {
+    showToast(message, true);
+}
+
+// ---------------------------------------------------------------- weekly summary
+
+function openWeeklySummaryModal() {
+    const summarySelectedDate = new Date(selectedDate);
+    let calendarMonthStart = new Date(summarySelectedDate.getFullYear(), summarySelectedDate.getMonth(), 1);
+
     const overlay = document.createElement('div');
     overlay.className = 'modal-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
 
-    const records = getRecords();
+    function render() {
+        const records = getRecords();
+        const weekStart = getWeekStart(summarySelectedDate);
+        const weekEnd = addDays(weekStart, 7);
 
-    let summaryHtml = '';
-    // Generate summary for recent 30 days or all recorded dates
-    const dates = Object.keys(records).sort().reverse();
+        let trainingDays = 0;
+        const counts = {};
+        WORKOUT_TYPES.forEach(t => counts[t.id] = 0);
+        let totalEntries = 0;
 
-    if (dates.length === 0) {
-        summaryHtml = '<p style="text-align: center; color: rgba(255,255,255,0.7); padding: 20px;">No workouts logged yet.</p>';
-    } else {
-        dates.forEach(dateKey => {
-            const types = records[dateKey];
-            const dateObj = new Date(dateKey + 'T00:00:00');
-            const formattedDate = dateObj.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-
-            let tagsHtml = '';
-            types.forEach(typeId => {
-                const type = WORKOUT_TYPES.find(t => t.id === typeId);
-                if (type) {
-                    tagsHtml += `<span class="tag" style="background-color: ${type.color};">${type.title}</span>`;
+        Object.entries(records).forEach(([key, ids]) => {
+            if (!Array.isArray(ids)) return;
+            const day = parseDateKey(key);
+            if (day < weekStart || day >= weekEnd || ids.length === 0) return;
+            trainingDays += 1;
+            ids.forEach(id => {
+                if (counts.hasOwnProperty(id)) {
+                    counts[id] += 1;
+                    totalEntries += 1;
                 }
             });
+        });
 
-            summaryHtml += `
-                <div class="summary-card">
-                    <strong>${formattedDate}</strong>
-                    <div class="summary-tags">${tagsHtml}</div>
-                </div>
+        const maxCount = Math.max(1, ...Object.values(counts));
+        const dayLabels = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+
+        // Build the 42-day grid starting on the Monday of the month's week.
+        const firstOfMonth = new Date(calendarMonthStart.getFullYear(), calendarMonthStart.getMonth(), 1);
+        const mondayOffset = (firstOfMonth.getDay() + 6) % 7; // Sunday -> 6
+        const gridStart = addDays(firstOfMonth, -mondayOffset);
+
+        let cellsHtml = '';
+        for (let i = 0; i < 42; i++) {
+            const day = addDays(gridStart, i);
+            const inMonth = day.getMonth() === calendarMonthStart.getMonth();
+            const isSelected = isSameDay(day, summarySelectedDate);
+            const dayKey = dateKey(day);
+            const saved = records[dayKey] || [];
+            const hasSaved = Array.isArray(saved) && saved.length > 0;
+
+            cellsHtml += `
+                <button type="button" class="summary-day${inMonth ? '' : ' outside'}${isSelected ? ' selected' : ''}"
+                    data-date="${dayKey}"
+                    aria-label="${formatLongDate(day)}${inMonth ? '' : ' (previous/next month)'}${isSelected ? ', selected' : ''}${hasSaved ? ', saved workouts' : ', no workouts saved'}">
+                    <span>${day.getDate()}</span>
+                    <span class="summary-day-marker">${hasSaved ? '<span class="summary-day-dot"></span>' : '<span class="summary-day-marker-spacer"></span>'}</span>
+                </button>
             `;
+        }
+
+        let totalsHtml;
+        if (totalEntries === 0) {
+            totalsHtml = '<div class="empty-state">No workouts logged in this week yet.</div>';
+        } else {
+            totalsHtml = '<div class="totals-list">';
+            WORKOUT_TYPES.forEach(type => {
+                const count = counts[type.id] || 0;
+                if (count <= 0) return;
+                const pct = Math.min(100, (count / maxCount) * 100);
+                totalsHtml += `
+                    <div class="totals-row">
+                        <div class="totals-row-info">
+                            <span class="totals-row-label">
+                                <span class="totals-color-dot" style="background-color: ${type.color};"></span>
+                                ${type.title}
+                            </span>
+                            <span class="totals-count">${count}</span>
+                        </div>
+                        <div class="totals-bar-bg">
+                            <div class="totals-bar-fill" style="width: ${pct}%; background-color: ${type.color};"></div>
+                        </div>
+                    </div>`;
+            });
+            totalsHtml += '</div>';
+        }
+
+        overlay.innerHTML = `
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2>Weekly Summary</h2>
+                    <button type="button" class="close-btn" id="modal-close" aria-label="Close Weekly Summary">&times;</button>
+                </div>
+
+                <div class="summary-calendar-container">
+                    <div class="summary-cal-nav">
+                        <button type="button" id="prev-month" class="icon-btn small" aria-label="Previous month">‹</button>
+                        <span class="summary-month-title">${formatMonthYear(calendarMonthStart)}</span>
+                        <button type="button" id="next-month" class="icon-btn small" aria-label="Next month">›</button>
+                    </div>
+                    <div class="summary-cal-grid">
+                        ${dayLabels.map(l => `<div class="summary-weekday">${l}</div>`).join('')}
+                        ${cellsHtml}
+                    </div>
+                </div>
+
+                <div class="weekly-totals-card">
+                    <div class="totals-header">
+                        <div>
+                            <div class="totals-title">${formatWeekRange(weekStart)}</div>
+                            <div class="totals-subtitle">${trainingDays} ${trainingDays === 1 ? 'day' : 'days'} trained</div>
+                        </div>
+                    </div>
+                    ${totalsHtml}
+                </div>
+            </div>
+        `;
+
+        overlay.querySelector('#modal-close').addEventListener('click', closeModal);
+        overlay.addEventListener('click', (e) => {
+            if (e.target === overlay) closeModal();
+        });
+        overlay.querySelector('#prev-month').addEventListener('click', () => {
+            calendarMonthStart = new Date(calendarMonthStart.getFullYear(), calendarMonthStart.getMonth() - 1, 1);
+            render();
+        });
+        overlay.querySelector('#next-month').addEventListener('click', () => {
+            calendarMonthStart = new Date(calendarMonthStart.getFullYear(), calendarMonthStart.getMonth() + 1, 1);
+            render();
+        });
+
+        overlay.querySelectorAll('.summary-day').forEach(dayEl => {
+            dayEl.addEventListener('click', () => {
+                selectedDate = parseDateKey(dayEl.getAttribute('data-date'));
+                displayedWeekStart = getWeekStart(selectedDate);
+                loadDraftForSelectedDate();
+                renderWeekStrip();
+                renderChecklist();
+                render(); // stay open; the calendar + totals follow the main selection
+            });
+        });
+
+        overlay.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
         });
     }
 
-    overlay.innerHTML = `
-        <div class="modal-content">
-            <div class="modal-header">
-                <h2>Weekly Summary</h2>
-                <button class="close-btn">&times;</button>
-            </div>
-            <div class="summary-details">
-                ${summaryHtml}
-            </div>
-        </div>
-    `;
+    function closeModal() {
+        document.removeEventListener('keydown', handleGlobalKeydown);
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+    }
 
-    overlay.querySelector('.close-btn').addEventListener('click', () => {
-        document.body.removeChild(overlay);
-    });
+    function handleGlobalKeydown(e) {
+        if (e.key === 'Escape') closeModal();
+    }
+    document.addEventListener('keydown', handleGlobalKeydown);
 
-    overlay.addEventListener('click', (e) => {
-        if (e.target === overlay) {
-            document.body.removeChild(overlay);
-        }
-    });
-
+    render();
     document.body.appendChild(overlay);
 }
 
