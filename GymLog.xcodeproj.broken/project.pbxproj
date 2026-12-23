@@ -1,0 +1,202 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+		F7DC15FA-12AF-4057-A02F-FED240E6F0F9 /* XCBuildConfiguration */ {
+			name = Debug;
+			buildSettings = {'ALWAYS_SEARCH_USER_PATHS': 'NO', 'CLANG_ANALYZER_NONNULL': 'YES', 'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES', 'CLANG_WARN_BOOL_CONVERSION': 'YES', 'CLANG_WARN_UNREACHABLE_CODE': 'YES', 'COPY_PHASE_STRIP': 'NO', 'DEBUG_INFORMATION_FORMAT': 'dwarf-with-dsym', 'ENABLE_STRICT_OBJC_MSGSEND': 'YES', 'GCC_C_LANGUAGE_STANDARD': 'gnu17', 'GCC_NO_COMMON_BLOCKS': 'YES', 'GCC_OPTIMIZATION_LEVEL': '0', 'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'SDKROOT': 'iphoneos', 'SWIFT_ACTIVE_COMPILATION_CONDITIONS': 'DEBUG', 'SWIFT_OPTIMIZATION_LEVEL': '-Onone', 'SWIFT_VERSION': '5.0'};
+		};
+		B9F73758-4A9F-47EE-A2F4-FFB80A3511E1 /* XCBuildConfiguration */ {
+			name = Release;
+			buildSettings = {'ALWAYS_SEARCH_USER_PATHS': 'NO', 'CLANG_ANALYZER_NONNULL': 'YES', 'CLANG_ENABLE_MODULES': 'YES', 'CLANG_ENABLE_OBJC_ARC': 'YES', 'CLANG_WARN_BOOL_CONVERSION': 'YES', 'CLANG_WARN_UNREACHABLE_CODE': 'YES', 'COPY_PHASE_STRIP': 'NO', 'DEBUG_INFORMATION_FORMAT': 'dwarf-with-dsym', 'ENABLE_STRICT_OBJC_MSGSEND': 'YES', 'GCC_C_LANGUAGE_STANDARD': 'gnu17', 'GCC_NO_COMMON_BLOCKS': 'YES', 'GCC_OPTIMIZATION_LEVEL': '-1', 'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'SDKROOT': 'iphoneos', 'SWIFT_OPTIMIZATION_LEVEL': '-O', 'SWIFT_VERSION': '5.0'};
+		};
+		BAFEB865-9911-4BF8-80B4-E0A3B385F090 /* XCConfigurationList */ {
+			name = BuildConfigurations;
+			buildConfigurations = (F7DC15FA-12AF-4057-A02F-FED240E6F0F9 B9F73758-4A9F-47EE-A2F4-FFB80A3511E1);
+		};
+		E996A57C-269B-4975-BDE3-B7DC16DDE284 /* PBXFileReference */ {
+			path = GymLogApp.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		52AAE542-840F-4A2D-9DF5-95AAA78B3416 /* PBXFileReference */ {
+			path = Models/WorkoutType.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		A98D66C2-2D14-4948-8E7E-C49EB9C949B5 /* PBXFileReference */ {
+			path = Models/DailyWorkoutRecord.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		2018DF70-385A-4FEB-8895-9909FFE760C6 /* PBXFileReference */ {
+			path = Models/WorkoutPersistence.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		100D82DB-C41A-4238-BB5E-70F4FF6A12C2 /* PBXFileReference */ {
+			path = Utilities/DateHelpers.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		EE2A26DF-8E94-4297-83F8-DBDB634F9633 /* PBXFileReference */ {
+			path = ViewModels/WorkoutStore.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		3F357A32-9492-4272-BFB8-BD5C1B941B47 /* PBXFileReference */ {
+			path = ViewModels/WorkoutUIState.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		BE2438CD-329E-4192-ABF9-828AB02B57FA /* PBXFileReference */ {
+			path = Views/ContentView.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		0B9F94C8-50BC-4E6E-BDED-0765F8EF3961 /* PBXFileReference */ {
+			path = Views/WeekStrip.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		B91FB86D-A739-4DDF-A4FE-19E46863C248 /* PBXFileReference */ {
+			path = Views/ChecklistView.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		B9734992-5889-4A44-A1AB-9850FA4DEBAD /* PBXFileReference */ {
+			path = Views/SummarySection.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		C9295DA6-7F2B-4D25-9DDA-3A2375360BDD /* PBXFileReference */ {
+			path = Views/WorkoutRow.swift;
+			sourceTree = <group>;
+			explicitFileType = sourcecode.swift;
+		};
+		9EE7CF7A-0B80-4D57-B749-80B7359A3E41 /* PBXFileReference */ {
+			path = Info.plist;
+			sourceTree = <group>;
+			explicitFileType = text.plist.xml;
+		};
+		8EE7536D-D3A4-4C3D-BD38-F2F6F39C6CA5 /* PBXGroup */ {
+			name = Models;
+			sourceTree = <group>;
+			children = (52AAE542-840F-4A2D-9DF5-95AAA78B3416 A98D66C2-2D14-4948-8E7E-C49EB9C949B5 2018DF70-385A-4FEB-8895-9909FFE760C6);
+		};
+		5D2B4790-82F8-4F55-956D-1FA5BEC90FA0 /* PBXGroup */ {
+			name = ViewModels;
+			sourceTree = <group>;
+			children = (EE2A26DF-8E94-4297-83F8-DBDB634F9633 3F357A32-9492-4272-BFB8-BD5C1B941B47);
+		};
+		B41E6B29-4474-43F5-AF55-AE4C0941EDB0 /* PBXGroup */ {
+			name = Utilities;
+			sourceTree = <group>;
+			children = (100D82DB-C41A-4238-BB5E-70F4FF6A12C2);
+		};
+		D0704E98-8614-40FC-9FF8-DC3E761952AB /* PBXGroup */ {
+			name = Views;
+			sourceTree = <group>;
+			children = (BE2438CD-329E-4192-ABF9-828AB02B57FA 0B9F94C8-50BC-4E6E-BDED-0765F8EF3961 B91FB86D-A739-4DDF-A4FE-19E46863C248 B9734992-5889-4A44-A1AB-9850FA4DEBAD C9295DA6-7F2B-4D25-9DDA-3A2375360BDD);
+		};
+		4E5AF77F-A6CE-4AC3-9D90-8385750B5853 /* PBXGroup */ {
+			name = Resources;
+			sourceTree = <group>;
+			children = (9EE7CF7A-0B80-4D57-B749-80B7359A3E41);
+		};
+		FE3BD59B-4028-4C65-99EE-428EECDDD22D /* PBXGroup */ {
+			sourceTree = <group>;
+			children = (8EE7536D-D3A4-4C3D-BD38-F2F6F39C6CA5 5D2B4790-82F8-4F55-956D-1FA5BEC90FA0 B41E6B29-4474-43F5-AF55-AE4C0941EDB0 D0704E98-8614-40FC-9FF8-DC3E761952AB 4E5AF77F-A6CE-4AC3-9D90-8385750B5853);
+		};
+		E4002DEC-F7F4-4037-A8E2-EEB6737CE832 /* Assets.xcassets */ {
+			children = (E473EAEB-A90A-44D3-837F-C73F097147A2);
+			tool = ""xcassets";
+			sourceTree = "<group>";
+		};
+		E473EAEB-A90A-44D3-837F-C73F097147A2 /* xcassets */ {
+			children = (C4C72236-40C2-4DF3-A79E-8E22C92119D5);
+			tool = ""xcassets";
+			sourceTree = "<group>";
+		};
+		C4C72236-40C2-4DF3-A79E-8E22C92119D5 /* AppIcon.appiconset */ {
+			children = ();
+			tool = ""xcassets";
+			sourceTree = "<group>";
+		};
+
+		27DA4D5B-A9AC-44FC-807E-6147F2BB69DF /* PBXGroup */ {
+			name = "";
+			sourceTree = <group>;
+			children = (FE3BD59B-4028-4C65-99EE-428EECDDD22D E4002DEC-F7F4-4037-A8E2-EEB6737CE832);
+		};
+		995F3923-4933-4E36-B2CA-68CE82C687D0 /* PBXSourcesBuildPhase */ {
+			files = (E996A57C-269B-4975-BDE3-B7DC16DDE284 52AAE542-840F-4A2D-9DF5-95AAA78B3416 A98D66C2-2D14-4948-8E7E-C49EB9C949B5 2018DF70-385A-4FEB-8895-9909FFE760C6 100D82DB-C41A-4238-BB5E-70F4FF6A12C2 EE2A26DF-8E94-4297-83F8-DBDB634F9633 3F357A32-9492-4272-BFB8-BD5C1B941B47 BE2438CD-329E-4192-ABF9-828AB02B57FA 0B9F94C8-50BC-4E6E-BDED-0765F8EF3961 B91FB86D-A739-4DDF-A4FE-19E46863C248 B9734992-5889-4A44-A1AB-9850FA4DEBAD C9295DA6-7F2B-4D25-9DDA-3A2375360BDD);
+			buildActionMask = 2147483647;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		C4C5EB92-0368-4497-800E-1141E1033AD8 /* PBXFrameworksBuildPhase */ {
+			files = ();
+			buildActionMask = 2147483647;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		E5CDF729-9D6C-43A9-81BF-CE61D47EDCDF /* PBXResourcesBuildPhase */ {
+			files = (C4C72236-40C2-4DF3-A79E-8E22C92119D5 /* AppIcon.appiconset */);
+			buildActionMask = 2147483647;
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		D03BAB18-3C2B-4680-A9E4-DB2AEC779814 /* PBXFileReference */ {
+			path = GymLog.app;
+			sourceTree = BUILT_PRODUCTS_DIR;
+			explicitFileType = wrapper.application;
+		};
+		9EE1BE74-5C4F-47C3-9373-D3B7EA1FB5F3 /* XCBuildConfiguration */ {
+			name = Debug;
+			buildSettings = {'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon', 'CODE_SIGN_STYLE': 'Automatic', 'CURRENT_PROJECT_VERSION': '1', 'DEVELOPMENT_TEAM': '', 'GENERATE_INFOPLIST_FILE': 'NO', 'INFOPLIST_FILE': 'Info.plist', 'INFOPLIST_KEY_UIApplicationSceneManifest_Generation': 'YES', 'INFOPLIST_KEY_UILaunchScreen_Generation': 'YES', 'INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone': 'Portrait', 'MARKETING_VERSION': '1.0', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.example.GymLog', 'PRODUCT_NAME': '$(TARGET_NAME)', 'TARGETED_DEVICE_FAMILY': '1', 'SWIFT_EMIT_LOC_STRINGS': 'YES', 'SWIFT_VERSION': '5.0', 'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'SDKROOT': 'iphoneos', 'ENABLE_TESTABILITY': 'YES'};
+		};
+		4251C770-ABB8-4E88-AA29-2D6B56C28DEA /* XCBuildConfiguration */ {
+			name = Release;
+			buildSettings = {'ASSETCATALOG_COMPILER_APPICON_NAME': 'AppIcon', 'CODE_SIGN_STYLE': 'Automatic', 'CURRENT_PROJECT_VERSION': '1', 'DEVELOPMENT_TEAM': '', 'GENERATE_INFOPLIST_FILE': 'NO', 'INFOPLIST_FILE': 'Info.plist', 'INFOPLIST_KEY_UIApplicationSceneManifest_Generation': 'YES', 'INFOPLIST_KEY_UILaunchScreen_Generation': 'YES', 'INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone': 'Portrait', 'MARKETING_VERSION': '1.0', 'PRODUCT_BUNDLE_IDENTIFIER': 'com.example.GymLog', 'PRODUCT_NAME': '$(TARGET_NAME)', 'TARGETED_DEVICE_FAMILY': '1', 'SWIFT_EMIT_LOC_STRINGS': 'YES', 'SWIFT_VERSION': '5.0', 'IPHONEOS_DEPLOYMENT_TARGET': '17.0', 'SDKROOT': 'iphoneos};
+		};
+		7A5ACC97-840C-455D-BC19-8D285AED68C5 /* XCConfigurationList */ {
+			name = BuildConfigurations;
+			buildConfigurations = (9EE1BE74-5C4F-47C3-9373-D3B7EA1FB5F3 4251C770-ABB8-4E88-AA29-2D6B56C28DEA);
+		};
+		3A5F5965-506D-493F-A55F-488EEACF92B1 /* PBXNativeTarget */ {
+			name = GymLog;
+			buildPhases = (995F3923-4933-4E36-B2CA-68CE82C687D0 C4C5EB92-0368-4497-800E-1141E1033AD8 E5CDF729-9D6C-43A9-81BF-CE61D47EDCDF);
+			buildRules = ();
+			dependencies = ();
+			productName = GymLog;
+			productReference = D03BAB18-3C2B-4680-A9E4-DB2AEC779814;
+			productType = com.apple.product-type.application;
+			buildConfigurationList = 7A5ACC97-840C-455D-BC19-8D285AED68C5;
+		};
+		228BEE3D-7475-4E9C-B370-0D00581E63C9 /* PBXProject */ {
+			compatibilityVersion = "Xcode 14.0";
+			developmentTeam = "";
+			objectVersion = 56;
+			projectDirName = GymLog;
+			projectRoot = "";
+			mainGroup = 27DA4D5B-A9AC-44FC-807E-6147F2BB69DF;
+			targets = (3A5F5965-506D-493F-A55F-488EEACF92B1);
+			buildConfigurationList = BAFEB865-9911-4BF8-80B4-E0A3B385F090;
+		};
+	};
+	targets = {
+		3A5F5965-506D-493F-A55F-488EEACF92B1 /* GymLog */ {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 7A5ACC97-840C-455D-BC19-8D285AED68C5;
+			buildPhases = (995F3923-4933-4E36-B2CA-68CE82C687D0 /* Sources */ C4C5EB92-0368-4497-800E-1141E1033AD8 /* Frameworks */ E5CDF729-9D6C-43A9-81BF-CE61D47EDCDF /* Resources */ );
+			buildRules = ();
+			dependencies = ();
+			name = GymLog;
+			productName = GymLog;
+			productReference = D03BAB18-3C2B-4680-A9E4-DB2AEC779814 /* GymLog.app */;
+			productType = com.apple.product-type.application;
+		};
+	};
+	rootObject = 228BEE3D-7475-4E9C-B370-0D00581E63C9 /* Project object */;
+}
