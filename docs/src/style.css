@@ -91,6 +91,16 @@ header h1 {
     letter-spacing: -0.5px;
 }
 
+.data-source-status {
+    color: var(--text-muted);
+    font-size: 12px;
+    text-align: center;
+}
+
+.data-source-status.error {
+    color: #ff7373;
+}
+
 .header-actions {
     display: flex;
     gap: 8px;
@@ -115,6 +125,11 @@ header h1 {
     background: var(--accent);
     color: #000;
     border-color: var(--accent);
+}
+
+.icon-btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .icon-btn.small {
@@ -377,6 +392,13 @@ header h1 {
 .btn:active {
     transform: scale(0.99);
     opacity: 0.9;
+}
+
+.btn:disabled,
+.clear-day-btn:disabled,
+.checklist-item:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
 }
 
 .btn-secondary {

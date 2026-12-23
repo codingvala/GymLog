@@ -13,6 +13,8 @@ const WORKOUT_TYPES = [
 
 const STORAGE_KEY = 'gymlog_records';
 const THEME_KEY = 'gymlog_theme';
+const GITHUB_BACKUP_URL = 'https://api.github.com/repos/codingvala/gymlog-data/contents/workouts.json';
+const WORKOUT_IDS = new Set(WORKOUT_TYPES.map(type => type.id));
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
@@ -22,6 +24,8 @@ let displayedWeekStart = getWeekStart(selectedDate);
 let draftWorkouts = [];
 let currentTheme = 'dark';
 let toastTimer = null;
+let githubRecords = null;
+let githubLoadPending = true;
 
 // ---------------------------------------------------------------- dates
 
@@ -116,6 +120,7 @@ function formatWeekRange(weekStart) {
 // ---------------------------------------------------------------- storage
 
 function getRecords() {
+    if (githubRecords !== null) return githubRecords;
     try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw === null || raw === undefined || raw.trim() === '') return {};
@@ -129,12 +134,75 @@ function getRecords() {
 }
 
 function saveRecords(records) {
+    if (githubLoadPending || githubRecords !== null) {
+        showErrorToast('GitHub workout data is read-only here. Update workouts in the iPhone app.');
+        return false;
+    }
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
         return true;
     } catch (e) {
         showErrorToast("Couldn't save workouts. Storage is unavailable.");
         return false;
+    }
+}
+
+async function loadGitHubRecords() {
+    const statusEl = document.getElementById('data-source-status');
+    statusEl.textContent = 'Loading workout data from GitHub…';
+    try {
+        const response = await fetch(GITHUB_BACKUP_URL, {
+            headers: { Accept: 'application/vnd.github+json' },
+            cache: 'no-store'
+        });
+        if (!response.ok) {
+            throw new Error(`GitHub returned HTTP ${response.status}`);
+        }
+
+        const file = await response.json();
+        if (file.encoding !== 'base64' || typeof file.content !== 'string') {
+            throw new Error('GitHub returned an unsupported workout file.');
+        }
+        const bytes = Uint8Array.from(
+            atob(file.content.replace(/\s/g, '')),
+            character => character.charCodeAt(0)
+        );
+        const backup = JSON.parse(new TextDecoder().decode(bytes));
+        if (!backup || !Array.isArray(backup.records)) {
+            throw new Error('The GitHub workout file has an invalid format.');
+        }
+
+        const records = {};
+        for (const record of backup.records) {
+            if (!record || typeof record.date !== 'string' || !Array.isArray(record.workouts)) {
+                throw new Error('The GitHub workout file contains an invalid record.');
+            }
+            const date = new Date(record.date);
+            const dayKey = record.day === undefined ? dateKey(date) : record.day;
+            if (Number.isNaN(date.getTime())
+                || typeof dayKey !== 'string'
+                || !/^\d{4}-\d{2}-\d{2}$/.test(dayKey)
+                || record.workouts.some(id => typeof id !== 'string' || !WORKOUT_IDS.has(id))) {
+                throw new Error('The GitHub workout file contains invalid workout data.');
+            }
+            if (dateKey(parseDateKey(dayKey)) !== dayKey) {
+                throw new Error('The GitHub workout file contains an invalid date.');
+            }
+            records[dayKey] = [...new Set(record.workouts)];
+        }
+
+        githubRecords = records;
+        githubLoadPending = false;
+        statusEl.classList.remove('error');
+        statusEl.textContent = 'Showing public GitHub workout data. Edit workouts in the iPhone app.';
+        loadDraftForSelectedDate();
+        renderWeekStrip();
+        renderChecklist();
+    } catch (error) {
+        githubLoadPending = false;
+        statusEl.classList.add('error');
+        statusEl.textContent = `Couldn't load GitHub workouts (${error.message}). Showing this browser's local data.`;
+        renderChecklist();
     }
 }
 
@@ -164,6 +232,7 @@ function initApp() {
     renderWeekStrip();
     renderChecklist();
     setupEventListeners();
+    loadGitHubRecords();
 }
 
 function setupEventListeners() {
@@ -256,8 +325,10 @@ function renderChecklist() {
     const subtitleEl = document.getElementById('selected-day-subtitle');
     const clearDayBtn = document.getElementById('clear-day-btn');
     const submitBtn = document.getElementById('submit-btn');
+    const clearAllBtn = document.getElementById('clear-all-btn');
     const checklistEl = document.getElementById('checklist');
     const records = getRecords();
+    const isReadOnly = githubLoadPending || githubRecords !== null;
 
     titleEl.textContent = formatLongDay(selectedDate);
 
@@ -280,6 +351,9 @@ function renderChecklist() {
     }
 
     submitBtn.querySelector('span').textContent = hasSavedRecord ? 'Update Workouts' : 'Submit Workouts';
+    submitBtn.disabled = isReadOnly;
+    clearDayBtn.disabled = isReadOnly;
+    clearAllBtn.disabled = isReadOnly;
 
     checklistEl.innerHTML = '';
     WORKOUT_TYPES.forEach(type => {
@@ -288,6 +362,7 @@ function renderChecklist() {
         const item = document.createElement('button');
         item.type = 'button';
         item.className = 'checklist-item' + (isChecked ? ' checked' : '');
+        item.disabled = isReadOnly;
         item.style.setProperty('--item-color', type.color);
         item.setAttribute('aria-pressed', String(isChecked));
         item.setAttribute('aria-label', `${type.title}, ${isChecked ? 'selected' : 'not selected'}`);
@@ -333,6 +408,7 @@ function toggleTheme() {
 // ---------------------------------------------------------------- actions
 
 function submitWorkouts() {
+    if (githubLoadPending || githubRecords !== null) return;
     if (!saveRecords({ ...getRecords(), [dateKey(selectedDate)]: [...draftWorkouts] })) {
         return;
     }
@@ -342,6 +418,7 @@ function submitWorkouts() {
 }
 
 function clearSelectedDay() {
+    if (githubLoadPending || githubRecords !== null) return;
     const records = getRecords();
     const dayKey = dateKey(selectedDate);
     if (!Object.prototype.hasOwnProperty.call(records, dayKey)) return;
@@ -356,6 +433,7 @@ function clearSelectedDay() {
 }
 
 function clearAllData() {
+    if (githubLoadPending || githubRecords !== null) return;
     if (!window.confirm('Clear all workout data? This cannot be undone.')) return;
     try {
         localStorage.removeItem(STORAGE_KEY);
