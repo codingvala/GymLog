@@ -7,8 +7,8 @@ struct GymLogApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
-                // Creates the local SwiftData store on the device.
-                // No cloud, no account, no network.
+                // Creates the local SwiftData store; optional GitHub sync is
+                // handled separately so local saves work offline.
                 .modelContainer(for: DailyWorkoutRecord.self)
                 .preferredColorScheme(darkMode ? .dark : .light)
         }

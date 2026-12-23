@@ -4,7 +4,8 @@ import SwiftData
 /// Owns all data access for the app.
 ///
 /// SwiftData provides the local `ModelContext`; records live in a private
-/// SQLite store on the device. No network calls anywhere.
+/// SQLite store on the device. Optional GitHub sync is handled separately
+/// after local writes.
 ///
 /// All mutations go through `WorkoutPersistence` so save/delete rules live in
 /// one place. This type is intentionally thin and `MainActor`-isolated.

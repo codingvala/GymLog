@@ -14,7 +14,11 @@ struct ContentView: View {
     @State private var showWeeklySummary = false
     @State private var showResetConfirmation = false
     @State private var showSaveError = false
+    @State private var saveErrorTitle = "Couldn't update data"
+    @State private var saveErrorMessage = "Your data could not be updated in the phone's local store. Please try again."
     @State private var showSavedToast = false
+    @State private var showGitHubSettings = false
+    @State private var githubSync = GitHubSyncController()
     @AppStorage("darkMode") private var darkMode = true
 
     var body: some View {
@@ -83,6 +87,15 @@ struct ContentView: View {
                     .accessibilityLabel("Switch light or dark mode")
                 }
                 ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showGitHubSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                            .foregroundStyle(Theme.accent)
+                    }
+                    .accessibilityLabel("GitHub sync settings")
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(role: .destructive) {
                         showResetConfirmation = true
                     } label: {
@@ -98,7 +111,10 @@ struct ContentView: View {
                     do {
                         try WorkoutStore.deleteAll(context: context)
                         uiState.loadDraft(for: uiState.selectedDate, records: [])
+                        syncToGitHub(records: [])
                     } catch {
+                        saveErrorTitle = "Couldn't update data"
+                        saveErrorMessage = "Your data could not be cleared from the phone's local store. Please try again."
                         showSaveError = true
                     }
                 }
@@ -106,16 +122,19 @@ struct ContentView: View {
             } message: {
                 Text("This deletes every logged workout on this phone and cannot be undone.")
             }
-            .alert("Couldn't update data", isPresented: $showSaveError) {
+            .alert(saveErrorTitle, isPresented: $showSaveError) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Your data could not be updated in the phone's local store. Please try again.")
+                Text(saveErrorMessage)
             }
             .sheet(isPresented: $showWeeklySummary) {
                 WeeklySummaryView(
                     records: records,
                     initialDate: uiState.selectedDate
                 )
+            }
+            .sheet(isPresented: $showGitHubSettings) {
+                GitHubSettingsView(controller: githubSync, records: records)
             }
             .onAppear {
                 // Default to today when opening the app.
@@ -163,6 +182,7 @@ struct ContentView: View {
             var updatedRecords = records
             WorkoutPersistence.upsertIn(&updatedRecords, savedRecord, for: day)
             uiState.loadDraft(for: day, records: updatedRecords)
+            syncToGitHub(records: updatedRecords)
 
 #if os(iOS)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -174,6 +194,8 @@ struct ContentView: View {
                 }
             }
         } catch {
+            saveErrorTitle = "Couldn't update data"
+            saveErrorMessage = "Your data could not be saved in the phone's local store. Please try again."
             showSaveError = true
         }
     }
@@ -186,8 +208,24 @@ struct ContentView: View {
             var updatedRecords = records
             WorkoutPersistence.upsertIn(&updatedRecords, nil, for: day)
             uiState.loadDraft(for: day, records: updatedRecords)
+            syncToGitHub(records: updatedRecords)
         } catch {
+            saveErrorTitle = "Couldn't update data"
+            saveErrorMessage = "Your data could not be deleted from the phone's local store. Please try again."
             showSaveError = true
+        }
+    }
+
+    private func syncToGitHub(records: [DailyWorkoutRecord]) {
+        guard githubSync.isConfigured else { return }
+        Task {
+            do {
+                try await githubSync.sync(records: records)
+            } catch {
+                saveErrorTitle = "Saved locally, but GitHub sync failed"
+                saveErrorMessage = error.localizedDescription
+                showSaveError = true
+            }
         }
     }
 }

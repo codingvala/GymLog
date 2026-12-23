@@ -13,6 +13,7 @@ targets:
       - ViewModels
       - Views
       - Utilities
+      - Services
       - path: Assets.xcassets
         buildPhase: resources
     settings:
