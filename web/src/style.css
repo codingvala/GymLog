@@ -520,6 +520,13 @@ header h1 {
     border: 1px solid transparent;
     transition: all 0.15s ease;
     gap: 2px;
+    color: inherit;
+    font: inherit;
+}
+
+.summary-day-marker-spacer {
+    width: 5px;
+    height: 5px;
 }
 
 .summary-day.outside {
@@ -591,6 +598,23 @@ header h1 {
     align-items: center;
     gap: 8px;
     font-weight: 600;
+}
+
+.totals-count {
+    font-weight: 700;
+    font-size: 15px;
+}
+
+.totals-color-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex: 0 0 auto;
+}
+
+.summary-month-title {
+    font-weight: 700;
+    font-size: 15px;
 }
 
 .totals-bar-bg {
