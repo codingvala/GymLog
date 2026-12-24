@@ -124,7 +124,7 @@ function getRecords() {
     try {
         const localRecords = readStoredRecords(STORAGE_KEY, false);
         const overrides = readStoredRecords(OVERRIDES_KEY, true);
-        const records = githubRecords === null ? { ...localRecords } : { ...githubRecords, ...localRecords };
+        const records = githubRecords === null ? { ...localRecords } : { ...localRecords, ...githubRecords };
 
         for (const [day, workouts] of Object.entries(overrides)) {
             if (workouts === null) {
